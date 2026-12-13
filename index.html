@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>THE EYE &mdash; a storm, a field, a bystander</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --gold: #e8c98a; --ink: #05060a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #ddd; cursor: default; }
+  body { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; overflow: hidden; }
+  canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #captions { position: absolute; inset: 0; pointer-events: none; }
+  .cap { position: absolute; color: #f3e6c8; text-shadow: 0 0 24px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.6); opacity: 0; will-change: opacity; }
+  .cap-title { left: 0; right: 0; top: 40%; text-align: center; font-size: calc(var(--s, 1) * 78px); letter-spacing: .55em; font-weight: 300; padding-left: .55em; }
+  .cap-sub   { left: 0; right: 0; top: calc(40% + var(--s, 1) * 92px); text-align: center; font-size: calc(var(--s, 1) * 19px); letter-spacing: .42em; font-style: italic; font-weight: 300; text-transform: lowercase; color: #e8d3a8; }
+  .cap-c2, .cap-c3, .cap-c4 { left: 7%; bottom: 11%; font-size: calc(var(--s, 1) * 20px); letter-spacing: .5em; font-weight: 400; color: #ecdcb4; }
+  .cap-end { left: 0; right: 0; bottom: 14%; text-align: center; font-size: calc(var(--s, 1) * 24px); letter-spacing: .12em; font-style: italic; font-weight: 300; color: #f0e0bc; }
+  /* HUD */
+  #hud { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; opacity: 0; transition: opacity .6s; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+  #hud.show { opacity: 1; }
+  #scrub { position: absolute; left: 5%; right: 5%; bottom: 20px; height: 18px; cursor: pointer; }
+  #scrub::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: rgba(255,255,255,.2); }
+  #scrubFill { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+  #timeLabel { position: absolute; right: 5%; bottom: 36px; font: 12px/1 ui-monospace, Consolas, monospace; color: #cdbd98; letter-spacing: .08em; }
+  #keys { position: absolute; left: 5%; bottom: 36px; font: 11px/1 ui-monospace, Consolas, monospace; color: #9d9276; letter-spacing: .06em; }
+  #debug { position: absolute; left: 10px; top: 8px; font: 11px/1.35 ui-monospace, Consolas, monospace; color: #bfe; white-space: pre; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  #toast { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); padding: 6px 16px; font: 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .1em; color: #f0e0bc; background: rgba(0,0,0,.55); border: 1px solid rgba(232,201,138,.3); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  /* intro / loading */
+  #intro { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 60%, #14110e 0%, #050506 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; transition: opacity 1.8s ease; }
+  #intro.gone { opacity: 0; pointer-events: none; }
+  #intro h1 { margin: 0; font-weight: 200; font-size: clamp(34px, 6.2vw, 92px); letter-spacing: .6em; padding-left: .6em; color: #f1e3c4; text-shadow: 0 0 40px rgba(232,201,138,.25); }
+  #intro .tag { margin-top: 14px; font-size: clamp(12px, 1.3vw, 19px); letter-spacing: .5em; font-style: italic; color: #b9a67e; font-weight: 300; }
+  #introBarWrap { width: min(340px, 52vw); height: 1px; background: rgba(255,255,255,.12); margin-top: 54px; overflow: hidden; }
+  #introBar { width: 100%; height: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(.02); transition: transform .35s ease-out; }
+  #introStatus { margin-top: 14px; min-height: 16px; font: 11px/1.3 ui-monospace, Consolas, monospace; letter-spacing: .16em; color: #8a7f66; text-transform: uppercase; text-align: center; max-width: 80vw; }
+  #beginBtn { margin-top: 26px; padding: 13px 44px; background: transparent; color: #f1e3c4; border: 1px solid rgba(232,201,138,.55); font: 300 16px/1 inherit; font-family: inherit; letter-spacing: .5em; padding-left: calc(44px + .5em); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 1.2s, background .3s, border-color .3s; }
+  #beginBtn.show { opacity: 1; pointer-events: auto; }
+  #beginBtn:hover { background: rgba(232,201,138,.12); border-color: var(--gold); }
+  #introHint { margin-top: 22px; font-size: 12px; letter-spacing: .3em; color: #7f765f; opacity: 0; transition: opacity 1.6s .4s; text-align: center; line-height: 1.9; }
+  #introHint.show { opacity: 1; }
+</style>
+<script>
+  // fail fast: any uncaught error / failed module load marks the page as fatal for the test tools
+  window.addEventListener('error', function (e) { window.__fatal = window.__fatal || ('error: ' + (e.message || e.type) + (e.filename ? ' @ ' + e.filename + ':' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', function (e) { window.__fatal = window.__fatal || ('rejection: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)); });
+</script>
+<!--DEV:BEGIN-->
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+<!--DEV:END-->
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="captions"></div>
+  <div id="hud"><div id="keys">SPACE pause &nbsp;&middot;&nbsp; &larr;/&rarr; seek &nbsp;&middot;&nbsp; F fullscreen &nbsp;&middot;&nbsp; M mute &nbsp;&middot;&nbsp; Q quality</div><div id="timeLabel">0:00</div><div id="scrub"><div id="scrubFill"></div></div></div>
+  <div id="debug"></div>
+  <div id="toast"></div>
+</div>
+<div id="intro">
+  <h1>THE EYE</h1>
+  <div class="tag">a bystander &middot; a storm</div>
+  <div id="introBarWrap"><div id="introBar"></div></div>
+  <div id="introStatus">Preparing the field&hellip;</div>
+  <button id="beginBtn">BEGIN</button>
+  <div id="introHint">BEST WITH HEADPHONES &nbsp;&middot;&nbsp; FULLSCREEN (F) RECOMMENDED</div>
+</div>
+<!--BUILD:SCRIPT-->
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

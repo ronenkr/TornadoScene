@@ -1,0 +1,10 @@
+# generated: review sheets, audio renders (python tools/audio_report.py --wav), scratch output of the tools
+out/
+# generated single-file build: python tools/pack.py (play.bat / tools/play.py rebuild it when missing or stale)
+dist/
+# vendored three.js: only build/ is used (examples/ is never imported); tools/fetch_deps.py re-downloads everything
+vendor/three/examples/
+__pycache__/
+*.pyc
+*.bak
+Thumbs.db
